@@ -1,10 +1,11 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
 # Runtime output
 logs/
 *.log
 *.log.1
-
-# Generated at build time from src\Core.ps1 (Save-GamepadIcoFile)
-build/app.ico
 
 # Local overrides
 config.local.json
@@ -19,8 +20,6 @@ $RECYCLE.BIN/
 .idea/
 *.swp
 
-# Release artifact, attached to GitHub Releases rather than committed
-ControllerStarterSetup.exe
-
-# Build outputs
-app/ControllerStarter.exe
+# Built executables (published via GitHub Releases rather than committed)
+*.exe
+build/app.ico

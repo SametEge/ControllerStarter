@@ -1,10 +1,10 @@
-# Builds ControllerStarterSetup.exe from source on a clean runner.
+# Builds ControllerStarter.exe and ControllerStarterSetup.exe from source on a clean runner.
 #
-# Every artifact published for this project comes from this workflow, so the
+# Every artifact published for this project comes from this workflow, so every
 # binary on the Releases page can be traced back to the commit it was built
-# from. That traceability is also what the SignPath Foundation verifies before
-# signing: the signing step slots in between "build" and "release" once the
-# project is enrolled.
+# from. The two-step build also supports SignPath Foundation two-stage signing:
+# Stage 1 signs ControllerStarter.exe before ControllerStarterSetup.exe embeds
+# it (via CONTROLLER_STARTER_APP_EXE), and Stage 2 signs the installer itself.
 #
 # Author : Samet Ege
 # License: MIT
@@ -24,55 +24,94 @@ permissions:
 
 jobs:
   build:
-    name: Build installer
+    name: Build & verify (Windows)
     runs-on: windows-latest
 
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
 
-      - name: Build the launcher and installer
-        shell: powershell
-        run: .\build\Build-Setup.ps1
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
 
-      - name: Verify the build output
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run unit tests
+        run: cargo test --workspace --locked
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Build ControllerStarter.exe
+        run: cargo build --release --locked -p controller-starter-app
+
+      # SignPath Stage 1 signing step goes here once enrolled:
+      # submit target\release\ControllerStarter.exe, download the signed binary,
+      # and export CONTROLLER_STARTER_APP_EXE pointing at the signed file so the
+      # installer embeds the signed application executable.
+
+      - name: Build ControllerStarterSetup.exe
+        run: cargo build --release --locked -p controller-starter-setup
+
+      - name: Verify build outputs
         shell: powershell
         run: |
-          $setup = 'ControllerStarterSetup.exe'
-          if (-not (Test-Path $setup)) { throw "Installer was not produced." }
+          $app   = 'target\release\ControllerStarter.exe'
+          $setup = 'target\release\ControllerStarterSetup.exe'
 
-          $info = (Get-Item $setup).VersionInfo
-          $size = [Math]::Round((Get-Item $setup).Length / 1KB, 1)
-          Write-Host "Installer : $setup ($size KB)"
-          Write-Host "Product   : $($info.ProductName)"
-          Write-Host "Company   : $($info.CompanyName)"
-          Write-Host "Version   : $($info.FileVersion)"
+          foreach ($file in @($app, $setup)) {
+            if (-not (Test-Path $file)) { throw "Expected binary was not produced: $file" }
+            $info = (Get-Item $file).VersionInfo
+            $sizeKb = [Math]::Round((Get-Item $file).Length / 1KB, 1)
+            Write-Host "Binary    : $file ($sizeKb KB)"
+            Write-Host "Product   : $($info.ProductName)"
+            Write-Host "Company   : $($info.CompanyName)"
+            Write-Host "Version   : $($info.FileVersion)"
+            if ($info.ProductName -ne 'Controller Starter') { throw "Unexpected ProductName in $file" }
+            if ($info.CompanyName -ne 'Samet Ege') { throw "Unexpected CompanyName in $file" }
+          }
 
-          # The payload is what actually gets installed; a truncated or empty
-          # one would still produce a valid-looking executable.
           $bytes = [System.IO.File]::ReadAllBytes($setup)
           $text  = [System.Text.Encoding]::ASCII.GetString($bytes)
-          foreach ($entry in @('ControllerStarterApp.ps1', 'Core.ps1', 'ControllerStarter.exe', 'config.json', 'LICENSE')) {
-            if (-not $text.Contains($entry)) { throw "Payload is missing $entry." }
+          if (-not $text.Contains('CS2_EMBEDDED_PAYLOAD:ControllerStarter.exe+LICENSE')) {
+            throw 'Installer payload marker missing.'
           }
-          Write-Host 'Payload   : all expected files present'
+          Write-Host 'Payload   : embedded ControllerStarter.exe + LICENSE verified'
 
-      - name: Upload the installer as a workflow artifact
+          $onceOut = Join-Path $env:TEMP 'cs-once.txt'
+          Start-Process -FilePath $app -ArgumentList '--once' -RedirectStandardOutput $onceOut -Wait
+          Get-Content $onceOut
+          Remove-Item $onceOut -Force
+
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: ControllerStarterSetup
-          path: ControllerStarterSetup.exe
+          path: target/release/ControllerStarterSetup.exe
           if-no-files-found: error
 
-      # SignPath signing step goes here once the project is enrolled:
-      # the unsigned artifact above is submitted, and the signed one is
-      # downloaded back before the release step below.
+      - name: Upload portable app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ControllerStarterPortable
+          path: target/release/ControllerStarter.exe
+          if-no-files-found: error
 
-      - name: Attach the installer to the release
+      # SignPath Stage 2 signing step goes here once enrolled:
+      # submit target\release\ControllerStarterSetup.exe and download the signed
+      # installer before attaching release assets below.
+
+      - name: Attach binaries to the release
         if: startsWith(github.ref, 'refs/tags/v')
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'
-          gh release upload $tag ControllerStarterSetup.exe --clobber
+          gh release upload $tag target/release/ControllerStarterSetup.exe target/release/ControllerStarter.exe --clobber

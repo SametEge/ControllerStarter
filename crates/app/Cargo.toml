@@ -1,0 +1,29 @@
+[package]
+name = "controller-starter-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ControllerStarter"
+path = "src/main.rs"
+
+[dependencies]
+controller-starter-core.workspace = true
+controller-starter-ui.workspace = true
+eframe.workspace = true
+egui.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+windows-sys.workspace = true
+
+[build-dependencies]
+png.workspace = true
+winresource.workspace = true
+
+[lints]
+workspace = true

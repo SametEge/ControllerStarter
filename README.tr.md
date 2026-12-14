@@ -2,18 +2,18 @@
 
 **Xbox kontrolcünü aç — Steam açılır. Kapat — oyun ve Steam kapanır.**
 
-Windows'ta konsol gibi bir deneyim: kontrolcüyü eline al, oyna, bırak. Klavye yok, fare yok. Bildirim alanında sessizce durur.
+Windows'ta konsol gibi bir deneyim, %100 saf Rust ile yeniden yazıldı: kontrolcüyü eline al, oyna, bırak. Klavye yok, fare yok, PowerShell yok, harici çalışma zamanı yok. Bildirim alanında sessizce çalışır.
 
 [🇬🇧 English](README.md) · 🇹🇷 Türkçe
 
 ![Build](https://github.com/SametEge/ControllerStarter/actions/workflows/build.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
-![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE)
-![License](https://img.shields.io/badge/license-MIT-green)
+![Rust](https://img.shields.io/badge/Rust-100%25-1ED760?logo=rust&logoColor=white)
+![Lisans](https://img.shields.io/badge/lisans-MIT-green)
 ![Bağımlılık](https://img.shields.io/badge/ba%C4%9F%C4%B1ml%C4%B1l%C4%B1k-yok-brightgreen)
 
 <p align="center">
-  <img src="docs/setup-tr.png" alt="Controller Starter kurulum penceresi" width="440">
+  <img src="docs/app-tr.png" alt="Controller Starter durum ve ayarlar penceresi" width="460">
 </p>
 
 ---
@@ -25,11 +25,11 @@ Windows'ta konsol gibi bir deneyim: kontrolcüyü eline al, oyna, bırak. Klavye
 - [Tepsi simgesi](#tepsi-simgesi)
 - [Nasıl çalışıyor?](#nasıl-çalışıyor)
 - [Gereksinimler](#gereksinimler)
-- [Dosyalar](#dosyalar)
+- [Proje yapısı](#proje-yapısı)
 - [Ayarlar](#ayarlar)
 - [Sorun giderme](#sorun-giderme)
-- [Güvenlik](#güvenlik)
-- [.exe hakkında](#exe-hakkında)
+- [Güvenlik ve gizlilik](#güvenlik-ve-gizlilik)
+- [İkili dosyalar hakkında](#i̇kili-dosyalar-hakkında)
 - [Kaldırma](#kaldırma)
 - [Lisans](#lisans)
 
@@ -40,202 +40,216 @@ Windows'ta konsol gibi bir deneyim: kontrolcüyü eline al, oyna, bırak. Klavye
 | Olay | Sonuç |
 |---|---|
 | Kontrolcü bağlandı (Bluetooth, USB veya Xbox Wireless Adapter) | Steam açılır — varsayılan olarak **Big Picture** modunda |
-| Kontrolcü kapandı veya bağlantısı koptu | Açık Steam oyunu nazikçe kapatılır, ardından Steam kapanır |
-| Kontrolcü bir anlığına koptu | Hiçbir şey olmaz — süre dolmadan geri gelirse oyunun çalışmaya devam eder |
+| Kontrolcü kapandı veya bağlantısı koptu | Açık Steam oyunu nazikçe (`WM_CLOSE`) kapatılır, ardından Steam temizce kapanır |
+| Kontrolcü bir anlığına koptu | Hiçbir şey olmaz — bekleme süresi dolmadan geri gelirse oyunun çalışmaya devam eder |
 | Kontrolcü açıkken Steam'den sen çıktın | Steam yeniden açılmaz; kontrolcüyü kapatıp açman beklenir |
+
+### v2 (Rust) ile gelen yenilikler
+
+- **%100 saf Rust yerel ikililer** — PowerShell betiği yok, .NET yok, WebView2 yok, Node.js yok.
+- **Ultra hafif arka plan servisi** — tepside beklerken GPU/OpenGL bağlamı tutmaz (~4–8 MB RAM, ~%0 CPU). Ayarlar penceresi yalnızca açtığında başlatılır ve kapattığın anda GPU belleğini tamamen serbest bırakır.
+- **Canlı durum paneli** — bağlı oyuncu slotlarını (`P1`–`P4`), kablosuz pil seviyesini veya kablolu durumunu, Steam durumunu ve algılanan Steam oyununu anlık gösterir.
+- **Şeffaf Windows otomatik başlatma** — Görev Yöneticisi ve *Ayarlar → Uygulamalar → Başlangıç* listesinde görünen standart Başlangıç klasörü kısayolunu kullanır, Windows'un `StartupApproved` durumunu okur ve eski v1 Zamanlanmış Görev kaydını otomatik temizler.
+- **Çift dilli arayüz** — pencere başlığından anında `Oto / TR / EN` geçişi.
+
+---
 
 ## Hızlı başlangıç
 
+### Seçenek 1 — Tek dosyalık kurulum (önerilen)
+
 1. [Son sürümden](https://github.com/SametEge/ControllerStarter/releases/latest) **`ControllerStarterSetup.exe`** dosyasını indir.
-2. Çalıştır, seçeneklerini işaretle, **Kur**'a bas.
+2. Çalıştır, seçeneklerini belirle ve **Kur**'a bas.
 3. Kontrolcünü aç.
 
-Kurulum tek dosyadır — uygulama içine gömülüdür. Kullanıcı bazında kurar (yönetici hakkı gerekmez), Başlat menüsüne kısayol ekler ve *Uygulamalar ve özellikler* altına kayıt düşer, yani diğer programlar gibi kaldırılır.
+<p align="center">
+  <img src="docs/setup-tr.png" alt="Controller Starter kurulum penceresi" width="440">
+</p>
 
-> **Akıllı Uygulama Denetimi açık olan Windows 11'de:** kurulum dosyası imzasızdır ve Windows çalıştırmayı reddeder. Bu özelliği kapatmadan bunu aşmanın bir yolu yok — bkz. [.exe hakkında](#exe-hakkında). Kapatmak istemiyorsan depoyu klonlayıp `app\Setup.bat`'e çift tıkla; tamamen aynı uygulamayı verir.
+Kurulum dosyası içine `ControllerStarter.exe` gömülü tek bir Rust yürütülebilir dosyasıdır. Yönetici izni istemeden `%LOCALAPPDATA%\Programs\Controller Starter` altına kurar, Başlat menüsü ve isteğe bağlı masaüstü kısayolu oluşturur ve *Ayarlar → Uygulamalar → Yüklü uygulamalar* altına standart kayıt düşer. Eski v1 kurulumu üzerine kurulduğunda mevcut `config.json` ayarlarını korur ve eski PowerShell dosyalarını temizler.
 
-### Kaynaktan çalıştırmak
+### Seçenek 2 — Taşınabilir tek dosya
 
-```bash
-git clone https://github.com/SametEge/ControllerStarter.git
-```
+[Son sürümden](https://github.com/SametEge/ControllerStarter/releases/latest) doğrudan **`ControllerStarter.exe`** dosyasını indir, yazılabilir herhangi bir klasöre koy ve çalıştır. `config.json` ve `logs/` doğrudan `.exe` dosyasının yanında oluşur.
 
-Sonra **`app\Setup.bat`**'e çift tıkla. Kurulumun gösterdiği pencerenin aynısını açar. Derlenecek bir şey yok, kurulacak bir şey yok ve Akıllı Uygulama Denetimi bunu engellemez.
+### Seçenek 3 — Kaynaktan derlemek
 
-Sadece metin teşhis raporu için:
+[Rust araç zinciri](https://rustup.rs/) (`stable-x86_64-pc-windows-msvc`) gerektirir:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\app\ControllerStarter.ps1 -Once
+git clone https://github.com/SametEge/ControllerStarter.git
+cd ControllerStarter
+
+# 1. Ana uygulamayı derle
+cargo build --release --locked -p controller-starter-app
+
+# 2. (İsteğe bağlı) ControllerStarter.exe'yi içine gömen kurulum dosyasını derle
+cargo build --release --locked -p controller-starter-setup
 ```
+
+Terminalden tek seferlik teşhis raporu almak için:
+
+```powershell
+.\target\release\ControllerStarter.exe --once
+```
+
+---
 
 ## Tepsi simgesi
 
-Controller Starter saatin yanındaki bildirim alanında durur. Simgenin rengi ne yaptığını söyler:
+Controller Starter saatin yanındaki bildirim alanında sessizce durur. Simgenin rengi güncel durumu gösterir:
 
 | Simge | Anlamı |
 |---|---|
-| 🟢 Yeşil | Oyun oturumu açık — Steam kontrolcün için başlatıldı |
-| ⚪ Gri | Hazır, kontrolcü bekleniyor |
+| 🟢 Zümrüt Yeşili | Oyun oturumu açık — Steam kontrolcün için başlatıldı |
+| ⚪ Gri-Arduvaz | Hazır, kontrolcü bekleniyor |
 | 🟠 Turuncu | Beklemede (Steam'den sen çıktın ya da duraklatıldı) — kontrolcüyü kapatıp açınca tekrar hazırlanır |
 
-**Sağ tık:** ayarlar, log dosyası, duraklat/devam et ve çıkış. **Çift tık:** doğrudan ayarları açar.
+- **Çift tık:** Durum ve Ayarlar penceresini açar veya öne getirir.
+- **Sağ tık:** *Durum ve Ayarlar*, *Steam'i Aç*, *Duraklat / Devam et*, *Log dosyasını aç* ve *Çıkış* menüsü.
+- **Explorer yeniden başlarsa:** `TaskbarCreated` mesajını dinleyerek simgeyi otomatik geri getirir.
 
 > Windows yeni tepsi simgelerini varsayılan olarak gizler. Saatin yanındaki **˄** okuna tıkla, sonra gamepad simgesini görev çubuğuna sürükleyip sabitle.
 
+---
+
 ## Nasıl çalışıyor?
 
-Kontrolcü algılama, cihaz listesi taramak yerine **XInput** (`XInputGetState`) üzerinden yapılır. Windows'a doğrudan "şu anda bağlı bir gamepad var mı?" diye sorulur; kontrolcü uykuya geçtiğinde veya pili bittiğinde bu anında görülür.
+Kontrolcü algılama doğrudan **XInput** üzerinden (`xinput1_4.dll` → `xinput1_3.dll` → `xinput9_1_0.dll`) `XInputGetState` ve `XInputGetBatteryInformation` çağrılarıyla yapılır. Windows'a doğrudan "şu anda bağlı bir gamepad var mı?" diye sorulduğu için kontrolcünün uykuya geçmesi veya pilinin bitmesi anında algılanır.
 
-Watcher küçük bir durum makinesidir:
+Watcher küçük ve deterministik bir durum makinesidir:
 
-```
+```text
 Waiting   ── kontrolcü 2 sn bağlı ────────────►  Steam açılır  ──►  Active
 Active    ── kontrolcü 20 sn yok ─────────────►  oyun + Steam kapanır  ──►  Waiting
 Active    ── kullanıcı Steam'i kapattı ───────►  Suspended
-Suspended ── kontrolcü kapalı ────────────────►  Waiting  (tekrar hazır)
+Suspended ── kontrolcü 20 sn kapalı ──────────►  Waiting  (tekrar hazır)
 ```
 
-`Suspended` durumu şunun için var: Steam'den kendi isteğinle çıktığında, kontrolcü hâlâ açık olduğu için Steam'in anında yeniden açılmasını engeller.
+`Suspended` durumu, kontrolcü hâlâ açıkken Steam'den kendi isteğinle çıktığında Steam'in döngü halinde tekrar açılmasını önler.
 
-**Oyun tespiti.** Bir işlem yalnızca çalıştırılabilir dosyası bir Steam kütüphanesinin `steamapps\common\` klasörü altındaysa oyun sayılır. Kütüphane yolları `libraryfolders.vdf` dosyasından okunur, yani ikinci veya üçüncü diskteki oyunlar da bulunur.
+**Ayrık süreç mimarisi.** Windows başlangıcında çalışan `ControllerStarter.exe --minimized` yalnızca hafif bir Win32 tepsi ve izleme servisidir, GPU bağlamı açmaz. Pencereyi açtığında yerel Windows Named Pipe (`\\.\pipe\ControllerStarter_SametEge`, uzak istemcilere kapalı) üzerinden konuşan `ControllerStarter.exe --window` başlatılır ve kapattığında bellekten tamamen silinir.
 
-**Kapatma sırası.** Oyunlara önce `CloseMainWindow()` isteği gönderilir (kayıt yapabilsinler diye), 15 saniye verilir, sonra zorla sonlandırılır. Steam `steam.exe -shutdown` ile kapatılır — bu Valve'ın kendi temiz çıkış yoludur.
+**Oyun tespiti.** Bir işlem yalnızca çalıştırılabilir dosyası bir Steam kütüphanesinin `steamapps\common\` klasörü altındaysa oyun sayılır. Kütüphane yolları `steamapps\libraryfolders.vdf` dosyasından okunur, yani ikinci veya üçüncü diskteki oyunlar da bulunur.
+
+**Kapatma sırası.** Oyunların üst düzey pencerelerine önce nazikçe `WM_CLOSE` gönderilir (kayıt alabilmeleri için), `gracefulCloseTimeoutSeconds` (varsayılan `15 sn`) dolarsa yalnızca kapanmayan oyun işlemi sonlandırılır. Steam, Valve'ın temiz çıkış yolu olan `steam.exe -shutdown` ile kapatılır.
+
+---
 
 ## Gereksinimler
 
-- Windows 10 veya 11
-- Windows PowerShell 5.1 — Windows ile gelir, kurulum gerekmez
+- Windows 10 veya Windows 11 (64-bit)
 - Steam
-- XInput uyumlu kontrolcü: Xbox One, Xbox Series, Xbox 360 ve kendini XInput cihazı olarak tanıtan çoğu üçüncü parti kontrolcü
+- XInput uyumlu kontrolcü: Xbox Series X|S, Xbox One, Xbox 360 ve XInput destekli üçüncü parti kontrolcüler
+- Ayarlar ve kurulum arayüzü için OpenGL 2.0+ destekli grafik sürücüsü *(arka plan tepsi servisi ve `--once` komutu GPU gerektirmez)*
 
-> DualShock ve DualSense kontrolcüleri XInput cihazı değildir, doğrudan görünmezler. DS4Windows veya Steam Input gibi bir çeviri katmanı kullanıyorsan çalışırlar.
+> DualShock ve DualSense kontrolcüleri doğrudan XInput cihazı değildir. DS4Windows veya Steam Input gibi bir çeviri katmanı üzerinden kullanıyorsan sorunsuz çalışırlar.
 
-## Dosyalar
+---
 
-```
+## Proje yapısı
+
+```text
 ControllerStarter/
-├── app/                       # uygulamanın kendisi — kurulan şey bu
-│   ├── ControllerStarterApp.ps1   # tepsi uygulaması, kurulum ve ayar penceresi
-│   ├── ControllerStarter.ps1      # arayüzsüz watcher ve -Once teşhisi
-│   ├── Core.ps1                   # motor: XInput, Steam, durum makinesi
-│   ├── Install.ps1                # otomatik başlatmayı aç
-│   ├── Uninstall.ps1              # otomatik başlatmayı kapat
-│   ├── Setup.bat                  # kurulum olmadan çalıştır
-│   └── config.json                # tüm ayarlar
-├── src/                       # C# kaynakları
-│   ├── Launcher.cs                # küçük başlatıcı
-│   └── Setup.cs                   # kurulum programı
-├── build/                     # derleme betikleri
-│   ├── Build-Exe.ps1
-│   └── Build-Setup.ps1
-├── docs/                      # ekran görüntüleri, imzalama politikası
-├── .github/workflows/         # CI derlemesi
-├── README.md                  # İngilizce sürüm
-├── README.tr.md               # bu dosya
-└── LICENSE
+├── Cargo.toml                     # Workspace tanımı ve release derleme profili
+├── Cargo.lock                     # Sabitlenmiş MIT/Apache-2.0 bağımlılık grafiği
+├── crates/
+│   ├── core/                      # Saf Rust motoru: XInput, Steam/VDF, işlem, durum makinesi, autostart, IPC, vektör ikon
+│   ├── ui/                        # Ortak koyu-zümrüt egui tema sistemi, DWM entegrasyonu ve özel bileşenler
+│   ├── app/                       # ControllerStarter.exe (tepsi servisi, durum/ayarlar penceresi, --once CLI)
+│   └── setup/                     # ControllerStarterSetup.exe (tek dosyalık kurulum ve kaldırma sihirbazı)
+├── docs/                          # Gerçek arayüz ekran görüntüleri ve kod imzalama politikası
+├── .github/workflows/build.yml    # Tekrarlanabilir CI test, lint ve sürüm derlemesi
+├── README.md                      # İngilizce sürüm
+├── README.tr.md                   # Bu dosya
+└── LICENSE                        # MIT
 ```
+
+---
 
 ## Ayarlar
 
-Ayarların çoğu kurulum/ayarlar penceresinde. `config.json` tamamını tutar, kutucuğu olmayan birkaçı dahil:
+Sık kullanılan ayarların tamamı doğrudan uygulama penceresindedir. `ControllerStarter.exe` yanında duran `config.json` tüm 17 anahtarı tutar ve v1 ayar dosyalarıyla %100 uyumludur:
 
 | Anahtar | Varsayılan | Açıklama |
 |---|---|---|
 | `language` | `"auto"` | Arayüz dili: `auto`, `tr` veya `en`. `auto`, Windows dilini izler. |
-| `steamExePath` | `""` | Boşsa kayıt defterinden otomatik bulunur. |
-| `steamLaunchArgs` | `["-bigpicture"]` | Steam'e verilecek parametreler. `[]` normal Steam penceresi açar. |
+| `steamExePath` | `""` | Boşsa Windows kayıt defterinden otomatik bulunur. |
+| `steamLaunchArgs` | `["-bigpicture"]` | Steam başlatma parametreleri. `[]` normal Steam penceresi açar. |
 | `pollIntervalSeconds` | `2` | Kontrolcü durumunun kaç saniyede bir kontrol edileceği. |
 | `connectDebounceSeconds` | `2` | Steam açılmadan önce kontrolcünün kaç saniye bağlı kalması gerektiği. |
 | `disconnectGraceSeconds` | `20` | **Önemli.** Bağlantı koptuktan sonra kapatmadan önce beklenecek süre. |
 | `launchIfControllerAlreadyConnectedAtStartup` | `false` | Windows açılırken kontrolcü zaten açıksa Steam açılsın mı? |
-| `closeGamesOnDisconnect` | `true` | Bağlantı kesilince oyun kapatılsın mı? |
+| `closeGamesOnDisconnect` | `true` | Bağlantı kesilince açık Steam oyunu kapatılsın mı? |
 | `closeSteamOnDisconnect` | `true` | Bağlantı kesilince Steam kapatılsın mı? |
-| `closeSteamOnlyIfLaunchedByThisTool` | `false` | `true` ise, Steam'i sen açtıysan ona dokunulmaz. |
-| `gracefulCloseTimeoutSeconds` | `15` | Oyun zorla kapatılmadan önce tanınan süre. |
-| `steamShutdownTimeoutSeconds` | `30` | Steam zorla kapatılmadan önce tanınan süre. |
-| `showNotifications` | `true` | Bildirim balonları gösterilsin mi? |
+| `closeSteamOnlyIfLaunchedByThisTool` | `false` | `true` ise, Steam'i elle sen açtıysan ona dokunulmaz. |
+| `gracefulCloseTimeoutSeconds` | `15` | Oyun zorla kapatılmadan önce `WM_CLOSE` sonrası tanınan süre. |
+| `steamShutdownTimeoutSeconds` | `30` | Steam zorla kapatılmadan önce `-shutdown` sonrası tanınan süre. |
+| `showNotifications` | `true` | Windows bildirim alanı uyarıları gösterilsin mi? |
 | `extraGameProcessNames` | `[]` | Kapatılacak ek exe adları, ör. `["RiotClientServices.exe"]`. |
 | `ignoreProcessNames` | Steam yardımcıları | Asla dokunulmayacak işlem adları. |
-| `logEnabled` | `true` | Log dosyası yazılsın mı? |
-| `logMaxSizeKB` | `1024` | Log bu boyutu aşınca döndürülür. |
+| `logEnabled` | `true` | `logs\controller-starter.log` dosyasına kayıt yazılsın mı? |
+| `logMaxSizeKB` | `1024` | Log bu boyutu aşınca `.1` olarak döndürülür. |
 
-### Değiştirmeye değer ayar
+### İpucu: Xbox 15 dakika hareketsizlik uykusu
 
-**Xbox kontrolcüsü 15 dakika hareketsizlikte kendini kapatır.** Uzun bir aranın oyununu kapatmasını istemiyorsan ayarlar penceresinden bekleme süresini yükselt, ya da:
+**Kablosuz Xbox kontrolcüsü 15 dakika hareketsizlikte kendini kapatır.** Oyun ortasında kısa molalarda oyunun kapanmasını istemiyorsan arayüzdeki hızlı seçim düğmelerinden (`60sn` veya `90sn`) süreyi artırabilir ya da `config.json` dosyasını düzenleyebilirsin:
 
 ```json
 "disconnectGraceSeconds": 90
 ```
 
+---
+
 ## Sorun giderme
 
-**Sadece şarj etmek için taktığımda Steam açılıyor.**
-Kabloyla bağlı kontrolcü XInput'ta "bağlı" görünür; şarj ile oynamayı ayırt etmenin bir yolu yok. `launchIfControllerAlreadyConnectedAtStartup` varsayılan olarak `false` olduğu için açılışta bu olmaz; çalışırken takıyorsan `connectDebounceSeconds` değerini yükseltmek kısa takmaları eler.
+**Sadece şarj etmek için taktığımda Steam açılıyor.**  
+Kabloyla bağlı kontrolcü XInput'ta bağlı görünür; Windows şarj ile oynamayı ayırt edemez. `launchIfControllerAlreadyConnectedAtStartup` varsayılan olarak `false` olduğu için açılışta tetiklenmez; çalışırken kısa takmaları elemek için `connectDebounceSeconds` değerini yükseltebilirsin.
 
-**Oyun ortasında kontrolcü uyudu ve oyun kapandı.**
-Bekleme süresini yükselt — yukarıya bak.
+**Oyun ortasında kontrolcü uyudu ve oyun kapandı.**  
+Durum ve Ayarlar penceresinden bekleme süresini (`60sn` / `90sn`) yükselt.
 
-**Steam açılmıyor.**
-Ayarlar penceresini aç, *Durum* altındaki `Steam` satırına bak. *Bulunamadı* yazıyorsa Gözat düğmesiyle `steam.exe` dosyasını seç.
+**Steam açılmıyor.**  
+Penceredeki *Steam* satırına bak. *Bulunamadı* yazıyorsa **Gözat...** düğmesiyle `steam.exe` dosyasını seç.
 
-**Kontrolcü algılanmıyor.**
-Kontrolcü açıkken durum satırı *Bağlı değil* diyorsa XInput onu göremiyor demektir. Windows'un `joy.cpl` ekranında görünüyor mu kontrol et.
+**Kontrolcü algılanmıyor.**  
+Kontrolcünün Windows'un `joy.cpl` ekranında göründüğünden emin ol veya terminalde `ControllerStarter.exe --once` çalıştırıp aktif XInput DLL'ini ve slotları kontrol et.
 
-**Tepsi simgesini bulamıyorum.**
-Saatin yanındaki **˄** okuna tıkla. Gamepad simgesini görev çubuğuna sürükleyip sabitle.
+**Tepsi simgesini bulamıyorum.**  
+Saatin yanındaki **˄** okuna tıkla ve gamepad simgesini görev çubuğuna sürükleyip sabitle.
 
-**Steam "Steam is shutting down" ekranında takılıyor.**
-Beklenen durum; `steamShutdownTimeoutSeconds` (varsayılan 30 sn) dolunca zorla kapatılır. Sık indirme yapıyorsan bu süreyi uzat.
+**Steam "Steam is shutting down" ekranında takılıyor.**  
+İndirme veya bulut kaydı bitiyorken normaldir; `steamShutdownTimeoutSeconds` (varsayılan `30 sn`) dolunca zorla kapatılır. Gerekirse bu süreyi `config.json` içinden uzatabilirsin.
 
-## Güvenlik
+---
 
-Bu araç işlem kapatıyor, dolayısıyla neye dokunup neye dokunmadığı net olsun:
+## Güvenlik ve gizlilik
 
-- Yalnızca çalıştırılabilir dosyası bir Steam kütüphanesinin `steamapps\common\` klasörü altında olan işlemler kapatılır.
-- Tek istisna, `config.json` içine **senin** eklediğin `extraGameProcessNames` listesidir.
-- Kapatma her zaman önce nazik yoldan denenir; zorla sonlandırma yalnızca zaman aşımından sonra devreye girer.
-- Yönetici hakkı istenmez, sistem ayarı değiştirilmez, ağ bağlantısı kurulmaz.
+Bu araç işlem kapattığı için kapsamı özellikle dar tutulmuştur:
 
-Özellikle otomatik kayıt yapmayan oyunlarda kaydedilmemiş ilerleme yine de kaybolabilir. Bekleme süresini oynama alışkanlığına göre ayarla.
+- Yalnızca çalıştırılabilir dosyası bir Steam kütüphanesinin `steamapps\common\` klasörü altında olan işlemler kapatılır (artı `extraGameProcessNames` içine senin eklediklerin).
+- Kapatma her zaman önce nazik yoldan (`WM_CLOSE` ve `steam.exe -shutdown`) denenir; zorla sonlandırma yalnızca zaman aşımı dolarsa devreye girer.
+- **Yönetici izni istemez** (`asInvoker`), sürücü veya Windows servisi kurmaz.
+- **Hiçbir ağ bağlantısı kurmaz** — telemetri, güncelleme kontrolü veya analitik yoktur. Her şey tamamen makinenin içinde kalır.
 
-## .exe hakkında
+Otomatik kaydı olmayan oyunlarda kaydedilmemiş ilerleme yine de kaybolabilir; bekleme süresini oynama alışkanlığına göre ayarla.
 
-`ControllerStarter.exe`, 16 KB'lık bir başlatıcı: tepsi uygulamasını konsol hiç görünmeden açar. İçine gömülmüş bir yorumlayıcı değil — motor yanındaki, okuyabileceğin PowerShell dosyalarıdır.
+---
 
-### Smart App Control engeli
+## İkili dosyalar hakkında
 
-Çalıştırılabilir dosya **imzasızdır**. **Smart App Control** (Akıllı Uygulama Denetimi) açık olan Windows 11 imzasız ikilileri çalıştırmayı reddeder — çift tıklayınca görünürde hiçbir şey olmaz, konsoldan çalıştırırsan *"Uygulama Denetimi ilkesi bu dosyayı engelledi"* dersin. İmzalamak, güvenilir bir sertifika otoritesinden alınan, kimlik doğrulamalı ve ücretli bir kod imzalama sertifikası gerektirir.
+Hem `ControllerStarter.exe` hem `ControllerStarterSetup.exe`, etiketlenen commit'ten temiz bir `windows-latest` ortamında [GitHub Actions](.github/workflows/build.yml) tarafından derlenir. Derleme doğrulaması ve SignPath iki aşamalı kod imzalama süreci [kod imzalama politikasında](docs/code-signing-policy.md) açıklanmıştır.
 
-Makineni kontrol et:
+> **Windows 11 Akıllı Uygulama Denetimi (Smart App Control):** SignPath kod imzalama süreci tamamlanana kadar indirilen sürüm dosyaları imzasızdır ve Akıllı Uygulama Denetimi *Açık* durumdaysa bunları engelleyebilir. Bu durumda doğrudan kaynaktan `cargo build --release` ile kendin derleyebilirsin (bkz. [Kaynaktan derlemek](#seçenek-3--kaynaktan-derlemek)). Akıllı Uygulama Denetimi'ni gereksiz yere kapatma — Windows yeniden kurulmadan geri açılamaz.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build\Build-Exe.ps1 -CheckPolicy
-```
-
-**On (enforcing)** diyorsa iki seçeneğin var:
-
-- **`app\Setup.bat` kullan.** Toplu iş dosyaları bu kısıttan etkilenmez ve sana aynı tepsi uygulamasını verir. Kapatılacak bir şey yok.
-- **Smart App Control'ü kapat:** Windows Güvenliği → Uygulama ve tarayıcı denetimi → Akıllı Uygulama Denetimi. ⚠️ **Bu, Windows'u yeniden kurmadan geri alınamaz** ve korumayı yalnızca bu uygulama için değil, tüm sistem için kaldırır. Tek bir simgenin rahatlığıyla bunu tartarak karar ver.
-
-### Yayınlanan dosya nasıl üretiliyor
-
-Releases sayfasındaki her kurulum dosyası, etiketin işaret ettiği commit'ten, temiz bir Windows runner'ında [GitHub Actions workflow'u](.github/workflows/build.yml) tarafından derleniyor — hiçbir zaman bir geliştirici makinesinden değil. Workflow, yayınlamadan önce ürün meta verisini ve gömülü payload'ın eksiksiz olduğunu doğruluyor.
-
-Bu ikililerin arkasında kimin durduğu, nasıl derlendikleri ve makinende ne yaptıkları [kod imzalama politikasında](docs/code-signing-policy.md) yazılı.
-
-### Kendin derlemek
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build\Build-Setup.ps1
-```
-
-Bu komut, tepsi simgesiyle aynı çizim kodundan çok boyutlu ikonu üretir, `src/Launcher.cs` dosyasını `app/ControllerStarter.exe` olarak derler, `app/` içindekileri ZIP'e paketler ve bu ZIP'i `ControllerStarterSetup.exe` içine gömer. .NET Framework ile gelen C# derleyicisini kullanır, yani kurulacak bir şey yoktur — ve kendin derlemediğin bir ikiliye güvenmek zorunda kalmazsın.
-
-`build\Build-Exe.ps1` yalnızca başlatıcıyı derler, etrafındaki kurulum programı olmadan.
+---
 
 ## Kaldırma
 
-`Uninstall.bat`'e çift tıkla, ya da ayarlar penceresinden *Windows başlangıcında çalıştır* kutusunun işaretini kaldırıp tepsi menüsünden **Çıkış**'ı seç. Proje klasörüne dokunulmaz.
+- **`ControllerStarterSetup.exe` ile kurulduysa:** **Ayarlar → Uygulamalar → Yüklü uygulamalar** içinden **Controller Starter**'ı kaldır (veya kurulum klasöründe `Uninstall.exe /uninstall` çalıştır).
+- **Taşınabilir `ControllerStarter.exe` için:** Pencereden *Windows başlangıcında çalıştır* anahtarını kapat, tepsi menüsünden **Çıkış**'ı seç ve klasörü sil.
+
+---
 
 ## Lisans
 

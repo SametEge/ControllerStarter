@@ -33,28 +33,31 @@ are given any role in the signing process.
 
 Every published binary is built by
 [the Build workflow](../.github/workflows/build.yml) on a clean GitHub-hosted
-Windows runner, from the commit the release tag points at. Nothing is built or
-uploaded from a developer machine.
+Windows runner (`windows-latest`), from the commit the release tag points at.
+Nothing is built or uploaded from a developer machine.
 
-The build has no third-party dependencies. It uses the C# compiler that ships
-with the .NET Framework and PowerShell 5.1, both present on the runner:
+The entire application and installer are written in pure Rust and built with
+the official stable Rust toolchain from the pinned `Cargo.lock` dependency graph
+(all dependencies use MIT/Apache-2.0 compatible licenses):
 
-1. `build/Build-Exe.ps1` generates the application icon from the drawing code in
-   `app/Core.ps1`, then compiles `src/Launcher.cs` into `app/ControllerStarter.exe`.
-2. `build/Build-Setup.ps1` packs everything in `app/` plus `LICENSE` into a ZIP
-   and embeds it as a managed resource inside `ControllerStarterSetup.exe`,
-   compiled from `src/Setup.cs`.
+1. `cargo build --release --locked -p controller-starter-app` compiles
+   `ControllerStarter.exe` with the procedurally generated vector gamepad icon
+   and standard `asInvoker` manifest embedded.
+2. `cargo build --release --locked -p controller-starter-setup` deflate-compresses
+   and embeds `ControllerStarter.exe` (honoring `CONTROLLER_STARTER_APP_EXE` so
+   CI can embed the Stage-1 signed application binary) together with `LICENSE`
+   into `ControllerStarterSetup.exe`.
 
-The workflow then verifies that the installer carries the expected product
-metadata and that its embedded payload contains every expected file, before the
-artifact is published.
+The workflow runs formatting checks, unit tests, and Clippy (`-D warnings`),
+then verifies product metadata, embedded payload integrity, and `--once` CLI
+execution before publishing artifacts.
 
 Two executables are produced, and both are self-developed:
 
 | Binary | Source | Purpose |
 |---|---|---|
-| `ControllerStarterSetup.exe` | `src/Setup.cs` | Installer; contains the application as an embedded ZIP |
-| `ControllerStarter.exe` | `src/Launcher.cs` | Launcher; starts the tray application without a console window |
+| `ControllerStarterSetup.exe` | `crates/setup` | Self-contained per-user installer and uninstaller containing `ControllerStarter.exe` and `LICENSE` |
+| `ControllerStarter.exe` | `crates/app` (+ `crates/core`, `crates/ui`) | Native tray daemon, on-demand dashboard/settings window, and `--once` CLI diagnostics |
 
 No upstream or third-party binaries are signed by this project.
 
@@ -70,41 +73,47 @@ Because it closes programs, its scope is deliberately narrow:
   `libraryfolders.vdf`.
 - The only exception is `extraGameProcessNames`, a list that is empty by default
   and populated by the user in `config.json`.
-- Closing is always attempted with `CloseMainWindow()` first, so a game can save.
-  A process is force-terminated only after a configurable timeout.
+- Closing is always attempted politely first by posting `WM_CLOSE` to the game's
+  top-level windows so it can save. A process is force-terminated only after a
+  configurable timeout.
 - Steam is closed with `steam.exe -shutdown`, Valve's own clean-exit path.
 
-The application requests no administrator rights, changes no system settings,
-and installs no drivers or services.
+The application requests no administrator rights (`asInvoker`), changes no
+system policies, and installs no drivers or Windows services.
 
 ## Privacy
 
 Controller Starter collects nothing and sends nothing.
 
 - **No network access.** The application makes no outbound connections of any
-  kind. There is no telemetry, no update check, and no analytics.
+  kind. There is no telemetry, no update check, and no analytics. Internal
+  communication between the tray daemon and settings window uses a local-only
+  Windows Named Pipe (`PIPE_REJECT_REMOTE_CLIENTS`).
 - **No personal data.** Nothing about the user, their machine or their games is
   collected, stored off-machine or transmitted.
 - **Local log only.** A plain-text log is written to `logs\controller-starter.log`
   inside the installation folder, recording controller connects and disconnects
   and which processes were closed. It never leaves the machine, is rotated at a
   configurable size, and can be switched off with `logEnabled` in `config.json`.
-- **Settings stay local.** `config.json` sits next to the application and is
-  read and written only by it.
+- **Settings stay local.** `config.json` sits next to the executable and is read
+  and written only by it.
 
 ## Uninstallation
 
-The installer registers a standard entry under **Settings → Apps → Installed
-apps**, so the application is removed the same way as any other program.
-Uninstalling stops the running instance, removes the autostart entry, deletes
-the Start Menu and desktop shortcuts, and deletes the installation folder.
+The installer registers a standard per-user entry under **Settings → Apps →
+Installed apps**, so the application is removed the same way as any other
+program. Uninstalling stops the running instance, removes the Startup-folder
+entry (and any legacy v1 Scheduled Task), deletes the Start Menu and desktop
+shortcuts, and deletes the installation folder.
 
 ## Code signing
 
 Free code signing is provided by the [SignPath Foundation](https://signpath.org/),
 with a certificate and signing infrastructure from [SignPath.io](https://signpath.io/).
 
-Signing happens inside the build workflow, between building the installer and
-publishing it. SignPath verifies that the submitted artifact was produced by
-this repository's own workflow from its public source before signing it, and
-each release is approved manually by the maintainer listed above.
+Signing happens in two stages inside the build workflow: `ControllerStarter.exe`
+is signed first and embedded into `ControllerStarterSetup.exe`, and then
+`ControllerStarterSetup.exe` is signed before publishing. SignPath verifies that
+submitted artifacts were produced by this repository's own workflow from its
+public source, and each release is approved manually by the maintainer listed
+above.

@@ -1,0 +1,19 @@
+[package]
+name = "controller-starter-ui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+controller-starter-core.workspace = true
+eframe.workspace = true
+egui.workspace = true
+png.workspace = true
+raw-window-handle.workspace = true
+windows-sys.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,70 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/ui",
+    "crates/app",
+    "crates/setup",
+]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+authors = ["Samet Ege"]
+license = "MIT"
+repository = "https://github.com/SametEge/ControllerStarter"
+rust-version = "1.95"
+
+[workspace.dependencies]
+controller-starter-core = { path = "crates/core" }
+controller-starter-ui = { path = "crates/ui" }
+
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "clipboard", "links"] }
+egui = { version = "0.38", default-features = false, features = ["default_fonts"] }
+flate2 = "1.1"
+png = "0.18"
+raw-window-handle = "0.6"
+rfd = { version = "0.18", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+winresource = "0.1"
+
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+] }
+
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Input_XboxController",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+redundant_clone = "warn"
+needless_collect = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"
