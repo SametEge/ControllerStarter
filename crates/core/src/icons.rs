@@ -122,11 +122,11 @@ fn sd_gamepad_body(x: f32, y: f32) -> f32 {
 fn sample_pixel(x: f32, y: f32, theme: IconTheme, pixel_size: f32) -> Rgba {
     let (body_top, body_bottom, rim, accent, cutout) = match theme {
         IconTheme::Active => (
-            Rgba::from_rgb(52, 226, 115), // bright emerald highlight
-            Rgba::from_rgb(16, 152, 72),  // deep Xbox emerald
-            Rgba::from_rgb(167, 243, 208),
-            Rgba::from_rgb(236, 253, 245),
-            Rgba::from_rgb(10, 22, 16),
+            Rgba::from_rgb(56, 206, 128), // refined hardware jade highlight
+            Rgba::from_rgb(24, 146, 82),  // deep matte emerald
+            Rgba::from_rgb(176, 240, 206),
+            Rgba::from_rgb(240, 252, 246),
+            Rgba::from_rgb(16, 20, 22),
         ),
         IconTheme::Waiting => (
             Rgba::from_rgb(154, 174, 164),

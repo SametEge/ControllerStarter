@@ -1,4 +1,4 @@
-//! Handcrafted obsidian-emerald `egui` widgets shared by the Dashboard and Installer.
+//! Refined Matte Graphite + Tactile Jade `egui` widgets shared by the Dashboard and Installer.
 
 use controller_starter_core::i18n::{LanguageSetting, Strings};
 use controller_starter_core::xinput::{PadBattery, PadSlot};
@@ -18,21 +18,21 @@ pub struct ChromeResponse {
     pub close_clicked: bool,
 }
 
-/// Renders the custom frameless window header with gamepad icon, title, version
-/// pill, optional language segmented control, drag-to-move, and minimize/close
-/// buttons.
+/// Renders the clean matte-graphite frameless window header with gamepad mark,
+/// title, subtle muted version label, neutral language segmented control, and
+/// minimize/close buttons.
 pub fn window_chrome_bar(
     ui: &mut Ui,
     title: &str,
     version_tag: &str,
     gamepad_tex: &TextureHandle,
-    accent: Color32,
+    _accent: Color32,
     language_switcher: Option<(LanguageSetting, &Strings)>,
 ) -> ChromeResponse {
     let mut language_changed = None;
     let mut close_clicked = false;
 
-    let bar_height = 48.0;
+    let bar_height = 50.0;
     let (bar_rect, bar_resp) = ui.allocate_exact_size(
         Vec2::new(ui.available_width(), bar_height),
         Sense::click_and_drag(),
@@ -42,7 +42,6 @@ pub fn window_chrome_bar(
         ui.send_viewport_cmd(ViewportCommand::StartDrag);
     }
 
-    // Reserve right-side control areas before placing child UI.
     let close_size = Vec2::new(28.0, 26.0);
     let close_rect = Rect::from_min_size(
         Pos2::new(
@@ -56,18 +55,15 @@ pub fn window_chrome_bar(
         close_size,
     );
 
-    // Paint gamepad icon + title + version badge on the left.
-    let icon_size = 26.0;
+    // Crisp vector gamepad mark on a subtle neutral dark medallion.
+    let icon_size = 24.0;
     let icon_rect = Rect::from_min_size(
         Pos2::new(
-            bar_rect.left() + 16.0,
+            bar_rect.left() + 18.0,
             bar_rect.center().y - icon_size * 0.5,
         ),
         Vec2::splat(icon_size),
     );
-    // Subtle emerald icon halo.
-    ui.painter()
-        .circle_filled(icon_rect.center(), 16.0, Palette::alpha(accent, 28));
     ui.painter().image(
         gamepad_tex.id(),
         icon_rect,
@@ -86,34 +82,18 @@ pub fn window_chrome_bar(
         Palette::TEXT_PRIMARY,
     );
 
-    // Compact emerald version pill right next to the title.
-    let pill_w = 34.0;
-    let pill_h = 18.0;
-    let pill_rect = Rect::from_min_size(
-        Pos2::new(
-            title_pos.x + title_w + 8.0,
-            bar_rect.center().y - pill_h * 0.5,
-        ),
-        Vec2::new(pill_w, pill_h),
-    );
-    ui.painter().rect(
-        pill_rect,
-        CornerRadius::same(9),
-        Palette::alpha(Palette::EMERALD, 26),
-        Stroke::new(1.0, Palette::alpha(Palette::EMERALD, 75)),
-        StrokeKind::Inside,
-    );
+    // Quiet muted version tag — neutral graphite typography, no extra green pill.
     ui.painter().text(
-        pill_rect.center(),
-        Align2::CENTER_CENTER,
+        Pos2::new(title_pos.x + title_w + 8.0, bar_rect.center().y + 0.5),
+        Align2::LEFT_CENTER,
         version_tag,
-        semibold(10.0),
-        Palette::EMERALD_BRIGHT,
+        regular(11.0),
+        Palette::TEXT_MUTED,
     );
 
-    // Optional compact `[Oto|TR|EN]` language switcher left of the minimize button.
+    // Compact neutral `[Oto|TR|EN]` segmented switcher left of minimize.
     if let Some((current_lang, strings)) = language_switcher {
-        let switcher_w = 108.0;
+        let switcher_w = 104.0;
         let switcher_h = 24.0;
         let switcher_rect = Rect::from_min_size(
             Pos2::new(
@@ -147,7 +127,7 @@ pub fn window_chrome_bar(
             Pos2::new(min_rect.center().x - 5.0, min_rect.center().y + 1.0),
             Pos2::new(min_rect.center().x + 5.0, min_rect.center().y + 1.0),
         ],
-        Stroke::new(1.5, min_color),
+        Stroke::new(1.4, min_color),
     );
     if min_resp.clicked() {
         ui.send_viewport_cmd(ViewportCommand::Minimized(true));
@@ -163,7 +143,7 @@ pub fn window_chrome_bar(
         ui.painter().rect_filled(
             close_rect,
             CornerRadius::same(6),
-            Palette::alpha(Palette::CORAL, 42),
+            Palette::alpha(Palette::CORAL, 40),
         );
     }
     let close_color = if close_resp.hovered() {
@@ -175,11 +155,11 @@ pub fn window_chrome_bar(
     let d = 4.2;
     ui.painter().line_segment(
         [Pos2::new(c.x - d, c.y - d), Pos2::new(c.x + d, c.y + d)],
-        Stroke::new(1.5, close_color),
+        Stroke::new(1.4, close_color),
     );
     ui.painter().line_segment(
         [Pos2::new(c.x + d, c.y - d), Pos2::new(c.x - d, c.y + d)],
-        Stroke::new(1.5, close_color),
+        Stroke::new(1.4, close_color),
     );
     if close_resp.clicked() {
         close_clicked = true;
@@ -191,7 +171,7 @@ pub fn window_chrome_bar(
     }
 }
 
-/// Paints a sleek segmented pill control inside `rect`.
+/// Paints a sleek neutral graphite segmented control inside `rect`.
 pub fn paint_segmented_control<T: Copy + PartialEq>(
     ui: &mut Ui,
     id_salt: &str,
@@ -212,8 +192,7 @@ pub fn paint_segmented_control<T: Copy + PartialEq>(
     );
 
     let mut picked = None;
-    let pad = 2.0;
-    let inner = rect.shrink(pad);
+    let inner = rect.shrink(2.0);
     let seg_w = inner.width() / options.len() as f32;
 
     for (idx, &(value, label)) in options.iter().enumerate() {
@@ -228,19 +207,19 @@ pub fn paint_segmented_control<T: Copy + PartialEq>(
             ui.painter().rect(
                 seg_rect,
                 CornerRadius::same(5),
-                Palette::alpha(Palette::EMERALD, 34),
-                Stroke::new(1.0, Palette::alpha(Palette::EMERALD, 110)),
+                Palette::BG_HOVER,
+                Stroke::new(1.0, Palette::BORDER_HOVER),
                 StrokeKind::Inside,
             );
         } else if resp.hovered() {
             ui.painter()
-                .rect_filled(seg_rect, CornerRadius::same(5), Palette::BG_HOVER);
+                .rect_filled(seg_rect, CornerRadius::same(5), Palette::BG_INPUT);
         }
 
         let text_color = if selected {
-            Palette::EMERALD_BRIGHT
-        } else if resp.hovered() {
             Palette::TEXT_PRIMARY
+        } else if resp.hovered() {
+            Palette::TEXT_SECONDARY
         } else {
             Palette::TEXT_MUTED
         };
@@ -260,37 +239,39 @@ pub fn paint_segmented_control<T: Copy + PartialEq>(
     picked
 }
 
-/// Elevated rounded card container.
+/// Elevated matte graphite card container.
 pub fn card_frame() -> Frame {
     Frame::new()
         .fill(Palette::BG_CARD)
         .stroke(Stroke::new(1.0, Palette::BORDER))
         .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::symmetric(13, 8))
+        .inner_margin(Margin::symmetric(15, 10))
 }
 
-/// Elevated hero card container with an accent-tinted border.
-pub fn hero_card_frame(accent: Color32) -> Frame {
+/// Hero console telemetry deck — subtle elevated graphite with crisp neutral
+/// border (no loud green outline).
+pub fn hero_card_frame(_accent: Color32) -> Frame {
     Frame::new()
         .fill(Palette::BG_CARD)
-        .stroke(Stroke::new(1.0, Palette::alpha(accent, 88)))
-        .corner_radius(CornerRadius::same(14))
-        .inner_margin(Margin::symmetric(13, 9))
+        .stroke(Stroke::new(1.0, Palette::BORDER_HOVER))
+        .corner_radius(CornerRadius::same(13))
+        .inner_margin(Margin::symmetric(15, 12))
 }
 
-/// Subtle uppercase emerald-sage section label above cards.
+/// Quiet sentence-case section heading in cool silver-slate.
 pub fn section_label(ui: &mut Ui, text: &str) {
-    ui.add_space(2.0);
+    ui.add_space(4.0);
     ui.label(
         RichText::new(text)
-            .font(semibold(10.0))
-            .color(Palette::EMERALD_MUTED),
+            .font(semibold(11.8))
+            .color(Palette::SECTION_LABEL),
     );
+    ui.add_space(1.0);
 }
 
 /// Subtle horizontal hairline divider inside a card.
 pub fn card_divider(ui: &mut Ui) {
-    let rect = ui.allocate_space(Vec2::new(ui.available_width(), 5.0)).1;
+    let rect = ui.allocate_space(Vec2::new(ui.available_width(), 7.0)).1;
     let y = rect.center().y;
     ui.painter().line_segment(
         [Pos2::new(rect.left(), y), Pos2::new(rect.right(), y)],
@@ -298,7 +279,7 @@ pub fn card_divider(ui: &mut Ui) {
     );
 }
 
-/// Full-width modern toggle switch row with optional muted caption underneath.
+/// Full-width modern toggle switch row with refined matte-jade switch (zero neon halo).
 /// Returns `true` when toggled.
 pub fn toggle_switch_row(
     ui: &mut Ui,
@@ -307,15 +288,15 @@ pub fn toggle_switch_row(
     hint: Option<&str>,
     value: &mut bool,
 ) -> bool {
-    let row_h = if hint.is_some() { 32.0 } else { 22.0 };
+    let row_h = if hint.is_some() { 34.0 } else { 24.0 };
     let (row_rect, mut resp) =
         ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::click());
 
     if resp.hovered() {
         ui.painter().rect_filled(
-            row_rect.expand2(Vec2::new(6.0, 2.0)),
+            row_rect.expand2(Vec2::new(7.0, 2.0)),
             CornerRadius::same(8),
-            Palette::alpha(Palette::BG_HOVER, 140),
+            Palette::alpha(Palette::BG_HOVER, 120),
         );
     }
 
@@ -324,21 +305,19 @@ pub fn toggle_switch_row(
         resp.mark_changed();
     }
 
-    // Text on the left.
     if let Some(hint_text) = hint {
-        let title_pos = Pos2::new(row_rect.left(), row_rect.top() + 0.5);
         ui.painter().text(
-            title_pos,
+            Pos2::new(row_rect.left(), row_rect.top() + 1.0),
             Align2::LEFT_TOP,
             label,
-            regular(12.8),
+            regular(13.0),
             Palette::TEXT_PRIMARY,
         );
         ui.painter().text(
-            Pos2::new(row_rect.left(), row_rect.top() + 17.0),
+            Pos2::new(row_rect.left(), row_rect.top() + 18.0),
             Align2::LEFT_TOP,
             hint_text,
-            regular(10.4),
+            regular(10.8),
             Palette::TEXT_MUTED,
         );
     } else {
@@ -346,13 +325,13 @@ pub fn toggle_switch_row(
             Pos2::new(row_rect.left(), row_rect.center().y),
             Align2::LEFT_CENTER,
             label,
-            regular(12.8),
+            regular(13.0),
             Palette::TEXT_PRIMARY,
         );
     }
 
-    // Animated pill switch on the right (`40 × 22`).
-    let sw_size = Vec2::new(40.0, 22.0);
+    // Precision compact pill switch (`36 × 20`) — matte jade when on, clean slate when off.
+    let sw_size = Vec2::new(36.0, 20.0);
     let sw_rect = Rect::from_min_size(
         Pos2::new(
             row_rect.right() - sw_size.x,
@@ -366,18 +345,8 @@ pub fn toggle_switch_row(
         .animate_bool_responsive(ui.scope_id().with(id_salt), *value);
     let radius = sw_rect.height() * 0.5;
 
-    let off_fill = Palette::BG_INPUT;
-    let on_fill = Palette::EMERALD;
-    let track_fill = lerp_color(off_fill, on_fill, how_on);
+    let track_fill = lerp_color(Palette::BG_INPUT, Palette::EMERALD, how_on);
     let track_stroke = lerp_color(Palette::BORDER_HOVER, Palette::EMERALD_BRIGHT, how_on);
-
-    if how_on > 0.1 {
-        ui.painter().rect_filled(
-            sw_rect.expand(2.0),
-            CornerRadius::same((radius + 2.0) as u8),
-            Palette::alpha(Palette::EMERALD, (how_on * 38.0) as u8),
-        );
-    }
 
     ui.painter().rect(
         sw_rect,
@@ -399,16 +368,18 @@ pub fn toggle_switch_row(
     resp.changed()
 }
 
-/// Renders one of the four XInput controller slot tiles (`P1..P4`) with live battery.
+/// Renders one of the four XInput controller slot bays (`P1..P4`).
+/// Connected bays are lifted matte graphite with a single crisp jade LED dot
+/// and battery bar — zero green box wash.
 pub fn pad_slot_tile(ui: &mut Ui, width: f32, slot: &PadSlot, strings: &Strings) {
-    let height = 43.0;
+    let height = 46.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
 
     let (fill, border, title_col) = if slot.connected {
         (
-            Palette::alpha(Palette::EMERALD, 22),
-            Palette::alpha(Palette::EMERALD, 105),
-            Palette::EMERALD_BRIGHT,
+            Palette::BG_INPUT,
+            Palette::BORDER_HOVER,
+            Palette::TEXT_PRIMARY,
         )
     } else {
         (Palette::BG_WELL, Palette::BORDER, Palette::TEXT_MUTED)
@@ -416,7 +387,7 @@ pub fn pad_slot_tile(ui: &mut Ui, width: f32, slot: &PadSlot, strings: &Strings)
 
     ui.painter().rect(
         rect,
-        CornerRadius::same(10),
+        CornerRadius::same(9),
         fill,
         Stroke::new(1.0, border),
         StrokeKind::Inside,
@@ -434,9 +405,9 @@ pub fn pad_slot_tile(ui: &mut Ui, width: f32, slot: &PadSlot, strings: &Strings)
     if slot.connected {
         paint_status_dot(
             ui.painter(),
-            Pos2::new(rect.right() - 12.0, rect.top() + 14.0),
-            Palette::EMERALD,
-            0.35,
+            Pos2::new(rect.right() - 12.0, rect.top() + 13.5),
+            Palette::EMERALD_BRIGHT,
+            0.25,
         );
 
         let battery = slot.battery.unwrap_or(PadBattery::Unknown);
@@ -455,16 +426,16 @@ pub fn pad_slot_tile(ui: &mut Ui, width: f32, slot: &PadSlot, strings: &Strings)
             PadBattery::Unknown => strings.battery_unknown,
         };
         ui.painter().text(
-            Pos2::new(rect.left() + 32.0, rect.bottom() - 12.0),
+            Pos2::new(rect.left() + 31.0, rect.bottom() - 12.0),
             Align2::LEFT_CENTER,
             bat_label,
-            regular(10.5),
-            Palette::TEXT_PRIMARY,
+            regular(10.8),
+            Palette::TEXT_SECONDARY,
         );
     } else {
         ui.painter().circle_filled(
-            Pos2::new(rect.right() - 12.0, rect.top() + 14.0),
-            3.0,
+            Pos2::new(rect.right() - 12.0, rect.top() + 13.5),
+            2.6,
             Palette::BORDER_HOVER,
         );
         ui.painter().text(
@@ -477,7 +448,8 @@ pub fn pad_slot_tile(ui: &mut Ui, width: f32, slot: &PadSlot, strings: &Strings)
     }
 }
 
-/// Disconnect grace period stepper (`- 20s +`) with quick preset chips.
+/// Disconnect grace period stepper (`- 20 sn +`) with quiet neutral preset chips
+/// and a refined delicate jade underline on the active preset.
 pub fn grace_stepper_row(ui: &mut Ui, label: &str, hint: &str, unit: &str, secs: &mut u64) -> bool {
     let mut changed = false;
 
@@ -489,13 +461,11 @@ pub fn grace_stepper_row(ui: &mut Ui, label: &str, hint: &str, unit: &str, secs:
         );
 
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            // `+` button
             if stepper_btn(ui, "+").clicked() {
                 *secs = (*secs + 5).min(600);
                 changed = true;
             }
 
-            // Current value readout capsule
             let (val_rect, _) = ui.allocate_exact_size(Vec2::new(62.0, 26.0), Sense::hover());
             ui.painter().rect(
                 val_rect,
@@ -508,11 +478,10 @@ pub fn grace_stepper_row(ui: &mut Ui, label: &str, hint: &str, unit: &str, secs:
                 val_rect.center(),
                 Align2::CENTER_CENTER,
                 format!("{secs} {unit}"),
-                semibold(12.5),
+                semibold(12.2),
                 Palette::TEXT_PRIMARY,
             );
 
-            // `−` button
             if stepper_btn(ui, "−").clicked() {
                 *secs = secs.saturating_sub(5).max(5);
                 changed = true;
@@ -522,7 +491,6 @@ pub fn grace_stepper_row(ui: &mut Ui, label: &str, hint: &str, unit: &str, secs:
 
     ui.add_space(6.0);
 
-    // Preset chips row + muted hint.
     ui.horizontal(|ui| {
         for &preset in &[10u64, 20, 60, 90] {
             let active = *secs == preset;
@@ -535,7 +503,7 @@ pub fn grace_stepper_row(ui: &mut Ui, label: &str, hint: &str, unit: &str, secs:
         ui.add_space(4.0);
         ui.label(
             RichText::new(hint)
-                .font(regular(10.5))
+                .font(regular(10.6))
                 .color(Palette::TEXT_MUTED),
         );
     });
@@ -547,9 +515,9 @@ fn stepper_btn(ui: &mut Ui, symbol: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(26.0, 26.0), Sense::click());
     let (fill, stroke, text_col) = if resp.is_pointer_button_down_on() {
         (
-            Palette::alpha(Palette::EMERALD, 36),
-            Palette::EMERALD,
-            Palette::EMERALD_BRIGHT,
+            Palette::BG_CARD,
+            Palette::BORDER_HOVER,
+            Palette::TEXT_PRIMARY,
         )
     } else if resp.hovered() {
         (
@@ -578,21 +546,21 @@ fn stepper_btn(ui: &mut Ui, symbol: &str) -> Response {
 }
 
 fn preset_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(40.0, 22.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(42.0, 23.0), Sense::click());
     let (fill, stroke, text_col) = if active {
-        (
-            Palette::alpha(Palette::EMERALD, 32),
-            Palette::alpha(Palette::EMERALD, 120),
-            Palette::EMERALD_BRIGHT,
-        )
-    } else if resp.hovered() {
         (
             Palette::BG_HOVER,
             Palette::BORDER_HOVER,
             Palette::TEXT_PRIMARY,
         )
+    } else if resp.hovered() {
+        (
+            Palette::BG_INPUT,
+            Palette::BORDER_HOVER,
+            Palette::TEXT_PRIMARY,
+        )
     } else {
-        (Palette::BG_WELL, Palette::BORDER, Palette::TEXT_SECONDARY)
+        (Palette::BG_WELL, Palette::BORDER, Palette::TEXT_MUTED)
     };
     ui.painter().rect(
         rect,
@@ -601,8 +569,23 @@ fn preset_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
         Stroke::new(1.0, stroke),
         StrokeKind::Inside,
     );
+    if active {
+        // Subtle 2px jade indicator bar at bottom center — crisp hardware detail.
+        let bar_w = 16.0;
+        let y = rect.bottom() - 2.0;
+        ui.painter().line_segment(
+            [
+                Pos2::new(rect.center().x - bar_w * 0.5, y),
+                Pos2::new(rect.center().x + bar_w * 0.5, y),
+            ],
+            Stroke::new(2.0, Palette::EMERALD_BRIGHT),
+        );
+    }
     ui.painter().text(
-        rect.center(),
+        Pos2::new(
+            rect.center().x,
+            rect.center().y - if active { 0.5 } else { 0.0 },
+        ),
         Align2::CENTER_CENTER,
         label,
         semibold(10.5),
@@ -612,16 +595,21 @@ fn preset_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
 }
 
 /// Compact pill chip for Hero quick actions (`Duraklat`, `Steam'i Aç`, `Log`).
+/// Neutral sleek graphite by default; optional accent only when explicitly highlighted.
 pub fn mini_action_chip(ui: &mut Ui, label: &str, accent: Option<Color32>) -> Response {
     let galley =
         ui.painter()
-            .layout_no_wrap(label.to_owned(), semibold(11.0), Palette::TEXT_PRIMARY);
-    let size = Vec2::new((galley.size().x + 20.0).max(52.0), 25.0);
+            .layout_no_wrap(label.to_owned(), semibold(11.2), Palette::TEXT_PRIMARY);
+    let size = Vec2::new((galley.size().x + 22.0).max(52.0), 26.0);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
 
     let (fill, stroke, text_col) = if let Some(ac) = accent {
-        let boost = if resp.hovered() { 48 } else { 30 };
-        (Palette::alpha(ac, boost), Palette::alpha(ac, 130), ac)
+        let boost = if resp.hovered() { 44 } else { 26 };
+        (
+            Palette::alpha(ac, boost),
+            Palette::alpha(ac, 110),
+            Palette::TEXT_PRIMARY,
+        )
     } else if resp.hovered() {
         (
             Palette::BG_HOVER,
@@ -629,7 +617,7 @@ pub fn mini_action_chip(ui: &mut Ui, label: &str, accent: Option<Color32>) -> Re
             Palette::TEXT_PRIMARY,
         )
     } else {
-        (Palette::BG_INPUT, Palette::BORDER, Palette::TEXT_SECONDARY)
+        (Palette::BG_INPUT, Palette::BORDER, Palette::TEXT_PRIMARY)
     };
 
     ui.painter().rect(
@@ -643,17 +631,17 @@ pub fn mini_action_chip(ui: &mut Ui, label: &str, accent: Option<Color32>) -> Re
         rect.center(),
         Align2::CENTER_CENTER,
         label,
-        semibold(11.0),
+        semibold(11.2),
         text_col,
     );
     resp
 }
 
-/// Glowing solid Xbox-emerald primary CTA button.
+/// Tactile matte-jade primary CTA button with crisp pure-white label (zero neon glow).
 pub fn primary_emerald_button(ui: &mut Ui, label: &str, enabled: bool, min_width: f32) -> Response {
     let galley =
         ui.painter()
-            .layout_no_wrap(label.to_owned(), semibold(13.0), Palette::TEXT_ON_EMERALD);
+            .layout_no_wrap(label.to_owned(), semibold(12.8), Palette::TEXT_ON_EMERALD);
     let size = Vec2::new((galley.size().x + 32.0).max(min_width), 34.0);
     let sense = if enabled {
         Sense::click()
@@ -662,37 +650,47 @@ pub fn primary_emerald_button(ui: &mut Ui, label: &str, enabled: bool, min_width
     };
     let (rect, resp) = ui.allocate_exact_size(size, sense);
 
-    let (fill, text_col) = if !enabled {
+    let (fill, stroke, text_col) = if !enabled {
         (
             Palette::alpha(Palette::EMERALD, 60),
+            Palette::BORDER,
             Palette::alpha(Palette::TEXT_ON_EMERALD, 150),
         )
     } else if resp.is_pointer_button_down_on() {
-        (Palette::EMERALD_PRESSED, Palette::TEXT_ON_EMERALD)
+        (
+            Palette::EMERALD_PRESSED,
+            Palette::EMERALD,
+            Palette::TEXT_ON_EMERALD,
+        )
     } else if resp.hovered() {
-        (Palette::EMERALD_BRIGHT, Palette::TEXT_ON_EMERALD)
+        (
+            Palette::EMERALD_BRIGHT,
+            Palette::EMERALD_BRIGHT,
+            Palette::TEXT_ON_EMERALD,
+        )
     } else {
-        (Palette::EMERALD, Palette::TEXT_ON_EMERALD)
+        (
+            Palette::EMERALD,
+            Palette::alpha(Palette::EMERALD_BRIGHT, 160),
+            Palette::TEXT_ON_EMERALD,
+        )
     };
 
-    if enabled {
-        let glow_alpha = if resp.hovered() { 58 } else { 28 };
-        ui.painter().rect_filled(
-            rect.expand(2.5),
-            CornerRadius::same(11),
-            Palette::alpha(Palette::EMERALD, glow_alpha),
-        );
-    }
+    ui.painter().rect(
+        rect,
+        CornerRadius::same(8),
+        fill,
+        Stroke::new(1.0, stroke),
+        StrokeKind::Inside,
+    );
 
-    ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
-    // Subtle top specular inner highlight.
     if enabled {
         ui.painter().line_segment(
             [
                 Pos2::new(rect.left() + 8.0, rect.top() + 1.0),
                 Pos2::new(rect.right() - 8.0, rect.top() + 1.0),
             ],
-            Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 65)),
+            Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 45)),
         );
     }
 
@@ -700,13 +698,13 @@ pub fn primary_emerald_button(ui: &mut Ui, label: &str, enabled: bool, min_width
         rect.center(),
         Align2::CENTER_CENTER,
         label,
-        semibold(13.0),
+        semibold(12.8),
         text_col,
     );
     resp
 }
 
-/// Secondary dark ghost/outline button.
+/// Secondary neutral matte-graphite button.
 pub fn secondary_ghost_button(ui: &mut Ui, label: &str, enabled: bool, min_width: f32) -> Response {
     let galley =
         ui.painter()
@@ -722,7 +720,11 @@ pub fn secondary_ghost_button(ui: &mut Ui, label: &str, enabled: bool, min_width
     let (fill, stroke, text_col) = if !enabled {
         (Palette::BG_WELL, Palette::BORDER, Palette::TEXT_MUTED)
     } else if resp.is_pointer_button_down_on() {
-        (Palette::BG_CARD, Palette::EMERALD, Palette::TEXT_PRIMARY)
+        (
+            Palette::BG_CARD,
+            Palette::BORDER_HOVER,
+            Palette::TEXT_PRIMARY,
+        )
     } else if resp.hovered() {
         (
             Palette::BG_HOVER,
@@ -735,7 +737,7 @@ pub fn secondary_ghost_button(ui: &mut Ui, label: &str, enabled: bool, min_width
 
     ui.painter().rect(
         rect,
-        CornerRadius::same(9),
+        CornerRadius::same(8),
         fill,
         Stroke::new(1.0, stroke),
         StrokeKind::Inside,
@@ -750,10 +752,10 @@ pub fn secondary_ghost_button(ui: &mut Ui, label: &str, enabled: bool, min_width
     resp
 }
 
-/// Sleek emerald progress bar used during installation.
+/// Sleek matte-jade progress bar used during installation.
 pub fn emerald_progress_bar(ui: &mut Ui, progress_01: f32) {
     let frac = progress_01.clamp(0.0, 1.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 8.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 7.0), Sense::hover());
 
     ui.painter().rect(
         rect,
@@ -766,13 +768,8 @@ pub fn emerald_progress_bar(ui: &mut Ui, progress_01: f32) {
     if frac > 0.005 {
         let fill_w = (rect.width() * frac).max(8.0);
         let fill_rect = Rect::from_min_size(rect.min, Vec2::new(fill_w, rect.height()));
-        ui.painter().rect_filled(
-            fill_rect.expand(1.5),
-            CornerRadius::same(5),
-            Palette::alpha(Palette::EMERALD, 45),
-        );
         ui.painter()
-            .rect_filled(fill_rect, CornerRadius::same(4), Palette::EMERALD);
+            .rect_filled(fill_rect, CornerRadius::same(4), Palette::EMERALD_BRIGHT);
     }
 }
 

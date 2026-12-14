@@ -36,8 +36,8 @@ use controller_starter_ui::widgets::{
     toggle_switch_row, window_chrome_bar,
 };
 use egui::{
-    Align, CornerRadius, Frame, Layout, Margin, RichText, ScrollArea, Stroke, TextEdit,
-    TextureHandle, Vec2, ViewportBuilder, ViewportCommand,
+    Align, Frame, Layout, Margin, RichText, ScrollArea, Stroke, TextEdit, TextureHandle, Vec2,
+    ViewportBuilder, ViewportCommand,
 };
 
 /// Options configuring how the Dashboard/Settings window starts.
@@ -413,17 +413,9 @@ impl eframe::App for DashboardApp {
                     );
                     ui.add_space(4.0);
 
-                    // --- HERO LIVE STATUS CARD ---
-                    let hero_accent = if snap.phase == Phase::Active && !snap.paused {
-                        Palette::EMERALD
-                    } else if snap.paused || snap.phase == Phase::Suspended {
-                        Palette::AMBER
-                    } else {
-                        Palette::EMERALD_MUTED
-                    };
-
-                    hero_card_frame(hero_accent).show(ui, |ui| {
-                        // Top status pill + quick actions row
+                    // --- HERO CONSOLE TELEMETRY DECK ---
+                    hero_card_frame(state_accent).show(ui, |ui| {
+                        // Top status row: single jade LED dot + crisp white title + quiet quick actions
                         ui.horizontal(|ui| {
                             let (dot_rect, _) =
                                 ui.allocate_exact_size(Vec2::new(14.0, 22.0), egui::Sense::hover());
@@ -434,10 +426,8 @@ impl eframe::App for DashboardApp {
                                 pulse,
                             );
 
-                            ui.label(RichText::new(&status_label).font(semibold(11.5)).color(
-                                if snap.phase == Phase::Active && !snap.paused {
-                                    Palette::EMERALD_BRIGHT
-                                } else if snap.paused || snap.phase == Phase::Suspended {
+                            ui.label(RichText::new(&status_label).font(semibold(13.5)).color(
+                                if snap.paused || snap.phase == Phase::Suspended {
                                     Palette::AMBER
                                 } else {
                                     Palette::TEXT_PRIMARY
@@ -477,9 +467,9 @@ impl eframe::App for DashboardApp {
                             });
                         });
 
-                        ui.add_space(5.0);
+                        ui.add_space(7.0);
 
-                        // 4-slot XInput Controller Grid (`P1` `P2` `P3` `P4`)
+                        // 4-slot XInput Hardware Bays (`P1` `P2` `P3` `P4`)
                         let gap = 8.0;
                         let slot_w = (ui.available_width() - gap * 3.0) / 4.0;
                         ui.horizontal(|ui| {
@@ -489,90 +479,89 @@ impl eframe::App for DashboardApp {
                             }
                         });
 
-                        ui.add_space(5.0);
+                        ui.add_space(4.0);
+                        card_divider(ui);
+                        ui.add_space(2.0);
 
-                        // Steam & Active Game live strip
-                        let strip_frame = Frame::new()
-                            .fill(Palette::BG_WELL)
-                            .stroke(Stroke::new(1.0, Palette::BORDER))
-                            .corner_radius(CornerRadius::same(9))
-                            .inner_margin(Margin::symmetric(10, 6));
-
-                        strip_frame.show(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                ui.vertical(|ui| {
-                                    // Steam line
-                                    ui.horizontal(|ui| {
-                                        let (steam_col, steam_status) = if snap.steam_running {
-                                            (Palette::EMERALD_BRIGHT, strings.steam_running)
-                                        } else if snap.steam_exe.is_some() {
-                                            (Palette::TEXT_SECONDARY, strings.steam_ready)
-                                        } else {
-                                            (Palette::CORAL, strings.steam_not_found)
-                                        };
-                                        ui.label(
-                                            RichText::new(strings.status_steam)
-                                                .font(semibold(11.0))
-                                                .color(Palette::TEXT_MUTED),
-                                        );
-                                        ui.label(
-                                            RichText::new(format!("● {steam_status}"))
-                                                .font(semibold(11.5))
-                                                .color(steam_col),
-                                        );
-                                    });
-
-                                    // Active Game line
-                                    ui.horizontal(|ui| {
-                                        ui.label(
-                                            RichText::new(strings.status_game)
-                                                .font(semibold(11.0))
-                                                .color(Palette::TEXT_MUTED),
-                                        );
-                                        if snap.detected_games.is_empty() {
-                                            ui.label(
-                                                RichText::new(strings.game_none)
-                                                    .font(regular(11.5))
-                                                    .color(Palette::TEXT_MUTED),
-                                            );
-                                        } else {
-                                            let names: Vec<&str> = snap
-                                                .detected_games
-                                                .iter()
-                                                .map(|g| g.display_name.as_str())
-                                                .collect();
-                                            ui.label(
-                                                RichText::new(names.join(", "))
-                                                    .font(semibold(11.5))
-                                                    .color(Palette::EMERALD_BRIGHT),
-                                            );
-                                        }
-                                    });
+                        // Clean flat Steam & Active Game telemetry row (no nested box-in-box)
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 3.0;
+                                // Steam line
+                                ui.horizontal(|ui| {
+                                    let (dot_col, text_col, steam_status) = if snap.steam_running {
+                                        (
+                                            Palette::EMERALD_BRIGHT,
+                                            Palette::TEXT_PRIMARY,
+                                            strings.steam_running,
+                                        )
+                                    } else if snap.steam_exe.is_some() {
+                                        (
+                                            Palette::SLATE,
+                                            Palette::TEXT_SECONDARY,
+                                            strings.steam_ready,
+                                        )
+                                    } else {
+                                        (Palette::CORAL, Palette::CORAL, strings.steam_not_found)
+                                    };
+                                    ui.label(
+                                        RichText::new(strings.status_steam)
+                                            .font(regular(11.5))
+                                            .color(Palette::TEXT_MUTED),
+                                    );
+                                    ui.label(RichText::new("●").font(regular(10.0)).color(dot_col));
+                                    ui.label(
+                                        RichText::new(steam_status)
+                                            .font(semibold(11.8))
+                                            .color(text_col),
+                                    );
                                 });
 
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if mini_action_chip(
-                                        ui,
-                                        strings.action_launch_steam,
-                                        Some(Palette::EMERALD),
-                                    )
-                                    .clicked()
-                                        && send_request(&IpcRequest::LaunchSteam).is_none()
-                                    {
-                                        let exe = resolve_steam_exe(&self.config.steam_exe_path);
-                                        let logger = controller_starter_core::logging::Logger::new(
-                                            self.paths.log_file.clone(),
-                                            self.config.log_enabled,
-                                            self.config.safe_log_max_size_kb(),
+                                // Active Game line
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        RichText::new(strings.status_game)
+                                            .font(regular(11.5))
+                                            .color(Palette::TEXT_MUTED),
+                                    );
+                                    if snap.detected_games.is_empty() {
+                                        ui.label(
+                                            RichText::new(strings.game_none)
+                                                .font(regular(11.5))
+                                                .color(Palette::TEXT_MUTED),
                                         );
-                                        let _ = launch_steam(
-                                            exe.as_deref(),
-                                            &self.config.steam_launch_args,
-                                            is_steam_running(),
-                                            &logger,
+                                    } else {
+                                        let names: Vec<&str> = snap
+                                            .detected_games
+                                            .iter()
+                                            .map(|g| g.display_name.as_str())
+                                            .collect();
+                                        ui.label(
+                                            RichText::new(names.join(", "))
+                                                .font(semibold(12.0))
+                                                .color(Palette::TEXT_PRIMARY),
                                         );
                                     }
                                 });
+                            });
+
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if mini_action_chip(ui, strings.action_launch_steam, None).clicked()
+                                    && send_request(&IpcRequest::LaunchSteam).is_none()
+                                {
+                                    let exe = resolve_steam_exe(&self.config.steam_exe_path);
+                                    let logger = controller_starter_core::logging::Logger::new(
+                                        self.paths.log_file.clone(),
+                                        self.config.log_enabled,
+                                        self.config.safe_log_max_size_kb(),
+                                    );
+                                    let _ = launch_steam(
+                                        exe.as_deref(),
+                                        &self.config.steam_launch_args,
+                                        is_steam_running(),
+                                        &logger,
+                                    );
+                                }
                             });
                         });
                     });
@@ -627,7 +616,7 @@ impl eframe::App for DashboardApp {
                                 );
                             });
 
-                            ui.add_space(2.0);
+                            ui.add_space(4.0);
                             section_label(ui, strings.section_grace);
                             card_frame().show(ui, |ui| {
                                 let mut grace = self.config.safe_disconnect_grace_secs();
@@ -640,11 +629,18 @@ impl eframe::App for DashboardApp {
                                 ) {
                                     self.config.disconnect_grace_seconds = grace;
                                 }
-                            });
 
-                            ui.add_space(2.0);
-                            section_label(ui, strings.section_steam);
-                            card_frame().show(ui, |ui| {
+                                ui.add_space(4.0);
+                                card_divider(ui);
+                                ui.add_space(3.0);
+
+                                ui.label(
+                                    RichText::new(strings.section_steam)
+                                        .font(regular(12.2))
+                                        .color(Palette::TEXT_SECONDARY),
+                                );
+                                ui.add_space(3.0);
+
                                 let hint_text = match &self.detected_steam_hint {
                                     Some(path) => format!(
                                         "{}{}",

@@ -19,7 +19,7 @@ use controller_starter_ui::theme::{
 };
 use controller_starter_ui::widgets::{
     card_divider, card_frame, emerald_progress_bar, primary_emerald_button, secondary_ghost_button,
-    section_label, show_gl_fallback_error, toggle_switch_row, window_chrome_bar,
+    show_gl_fallback_error, toggle_switch_row, window_chrome_bar,
 };
 use egui::{
     Align, CornerRadius, Frame, Layout, Margin, RichText, Stroke, TextEdit, TextureHandle, Vec2,
@@ -51,7 +51,7 @@ pub fn run_wizard(opts: WizardOptions) {
         height: 64,
     };
 
-    let height = if opts.uninstall { 290.0 } else { 494.0 };
+    let height = if opts.uninstall { 290.0 } else { 470.0 };
     let viewport = ViewportBuilder::default()
         .with_inner_size([496.0, height])
         .with_min_inner_size([496.0, height])
@@ -383,8 +383,14 @@ impl SetupWizardApp {
             _ => {
                 let busy = matches!(phase, WizardPhase::Installing { .. });
 
-                section_label(ui, strings.setup_location_header);
+                // Single calm unified matte-graphite configuration surface.
                 card_frame().show(ui, |ui| {
+                    ui.label(
+                        RichText::new(strings.setup_location_header)
+                            .font(semibold(12.0))
+                            .color(Palette::SECTION_LABEL),
+                    );
+                    ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         let browse_w = 88.0;
                         let edit_w = (ui.available_width() - browse_w - 8.0).max(160.0);
@@ -402,11 +408,18 @@ impl SetupWizardApp {
                                 folder.join("Controller Starter").display().to_string();
                         }
                     });
-                });
 
-                ui.add_space(6.0);
-                section_label(ui, strings.setup_options_header);
-                card_frame().show(ui, |ui| {
+                    ui.add_space(6.0);
+                    card_divider(ui);
+                    ui.add_space(4.0);
+
+                    ui.label(
+                        RichText::new(strings.setup_options_header)
+                            .font(semibold(12.0))
+                            .color(Palette::SECTION_LABEL),
+                    );
+                    ui.add_space(4.0);
+
                     ui.add_enabled_ui(!busy, |ui| {
                         toggle_switch_row(
                             ui,

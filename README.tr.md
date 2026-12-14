@@ -155,7 +155,7 @@ ControllerStarter/
 ├── Cargo.lock                     # Sabitlenmiş MIT/Apache-2.0 bağımlılık grafiği
 ├── crates/
 │   ├── core/                      # Saf Rust motoru: XInput, Steam/VDF, işlem, durum makinesi, autostart, IPC, vektör ikon
-│   ├── ui/                        # Ortak koyu-zümrüt egui tema sistemi, DWM entegrasyonu ve özel bileşenler
+│   ├── ui/                        # Ortak mat grafit & zümrüt egui tema sistemi, DWM entegrasyonu ve özel bileşenler
 │   ├── app/                       # ControllerStarter.exe (tepsi servisi, durum/ayarlar penceresi, --once CLI)
 │   └── setup/                     # ControllerStarterSetup.exe (tek dosyalık kurulum ve kaldırma sihirbazı)
 ├── docs/                          # Gerçek arayüz ekran görüntüleri ve kod imzalama politikası

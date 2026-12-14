@@ -155,7 +155,7 @@ ControllerStarter/
 ├── Cargo.lock                     # Pinned MIT/Apache-2.0 dependency graph
 ├── crates/
 │   ├── core/                      # Pure Rust engine: XInput, Steam/VDF, process, state machine, autostart, IPC, vector icons
-│   ├── ui/                        # Shared obsidian-and-emerald egui theme, DWM styling & custom widgets
+│   ├── ui/                        # Shared matte-graphite & jade egui theme, DWM styling & custom widgets
 │   ├── app/                       # ControllerStarter.exe (tray daemon, dashboard/settings UI, --once CLI)
 │   └── setup/                     # ControllerStarterSetup.exe (single-file installer & uninstaller)
 ├── docs/                          # Real UI screenshots & code signing policy
