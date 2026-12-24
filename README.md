@@ -238,7 +238,7 @@ Unsaved progress can still be lost in games without autosave; tune `disconnectGr
 
 ## About the binaries
 
-Both `ControllerStarter.exe` and `ControllerStarterSetup.exe` are native Rust executables built directly by [GitHub Actions](.github/workflows/build.yml) on a clean `windows-latest` runner from the tagged commit. Details on provenance, build verification, and SignPath code-signing enrollment live in the [code signing policy](docs/code-signing-policy.md).
+Both `ControllerStarter.exe` and `ControllerStarterSetup.exe` are native Rust executables. The current release files were uploaded manually by the maintainer; automated builds on [GitHub Actions](.github/workflows/build.yml) are planned. Details on provenance, build verification, and SignPath code-signing enrollment live in the [code signing policy](docs/code-signing-policy.md).
 
 > **Windows 11 Smart App Control:** Until code signing via SignPath is active, published release binaries are unsigned and Windows 11 with Smart App Control set to *On (enforcing)* may block downloaded `.exe` files. You can build cleanly from source with `cargo build --release` (see [Build from source](#option-3--build-from-source)). Do **not** disable Smart App Control lightly — Windows cannot re-enable it without a reinstall.
 
